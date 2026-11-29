@@ -1067,3 +1067,7 @@ footer {
   margin-top: 22px;
 }
 .terms-page p { color: #e5e7eb; line-height: 1.6; }
+
+iframe#nl-badge-frame {
+  display: none !important;
+}
