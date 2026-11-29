@@ -185,6 +185,58 @@ const productos = {
   ]
 };
 
+async function cargarProductosDesdeSupabase() {
+  const client = window.supabaseClient;
+  if (!client) return false;
+
+  const { data, error } = await client
+    .from("productos")
+    .select("id, nombre, categoria, precio, stock, img, descripcion, activo")
+    .eq("activo", true)
+    .order("id", { ascending: true });
+
+  if (error) {
+    console.warn("No se pudo cargar el catálogo de Supabase.", error.message);
+    return false;
+  }
+  if (!data || data.length === 0) return false;
+
+  const remotos = {};
+  data.forEach((fila) => {
+    const categoria = String(fila.categoria || "").trim();
+    if (!categoria) return;
+    if (!remotos[categoria]) remotos[categoria] = [];
+    remotos[categoria].push({
+      ...fila,
+      precio: Number(fila.precio) || 0,
+      stock: Number(fila.stock) || 0
+    });
+  });
+
+  Object.keys(productos).forEach((categoria) => {
+    const extras = productos[categoria].filter((producto) =>
+      producto.esServicio || !(Number(producto.precio) > 0) || producto.img?.toLowerCase().endsWith(".mp4")
+    );
+    productos[categoria] = [...(remotos[categoria] || []), ...extras];
+    delete remotos[categoria];
+  });
+  Object.assign(productos, remotos);
+  return true;
+}
+
+function obtenerProductoPorNombre(nombre) {
+  return Object.values(productos).flat().find((producto) => producto.nombre === nombre);
+}
+
+function escaparHTML(valor) {
+  return String(valor ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
 /* =====================================================
   Contador global en navbar
   - Actualiza el número visible en la barra superior
@@ -243,7 +295,7 @@ function generarProductos(categoria, filtro = "") {
   productos[categoria]
     .filter(p => p.nombre.toLowerCase().includes(filtro.toLowerCase()))
     .forEach(p => {
-      const esVideo = p.img.endsWith(".mp4");
+      const esVideo = String(p.img || "").toLowerCase().endsWith(".mp4");
       const div = document.createElement("div");
       div.classList.add("producto");
 
@@ -282,9 +334,12 @@ function generarProductos(categoria, filtro = "") {
           `;
         }
         else {
+          const nombreHTML = escaparHTML(p.nombre);
+          const imagenHTML = escaparHTML(p.img || "img/Icono/Icono.png");
           const esFavorito = favoritos.some(fav => fav.nombre === p.nombre) ? "❤️" : "🤍";
           const productoEnCarrito = carrito.find(item => item.nombre === p.nombre);
           const cantidad = productoEnCarrito ? productoEnCarrito.cantidad : 0;
+          const stock = Number(p.stock) || 0;
 
           // Si el producto tiene varias imágenes, renderizamos un carrusel igual que en servicios
           if (p.images && p.images.length) {
@@ -292,34 +347,34 @@ function generarProductos(categoria, filtro = "") {
             const dataImages = JSON.stringify(p.images);
             div.innerHTML = `
               <div class="media-container">
-                <div class="carousel" data-images='${dataImages}' tabindex="0">
+                <div class="carousel" data-images='${escaparHTML(dataImages)}' tabindex="0">
                   <button class="carousel-arrow left" aria-label="Anterior">‹</button>
-                  <img src="${firstImg}" alt="${p.nombre}" loading="lazy" class="media carousel-img" data-nombre="${p.nombre}">
+                  <img src="${escaparHTML(firstImg)}" alt="${nombreHTML}" loading="lazy" class="media carousel-img" data-nombre="${nombreHTML}">
                   <button class="carousel-arrow right" aria-label="Siguiente">›</button>
                 </div>
-                <button type="button" class="btn-favorito" data-nombre="${p.nombre}">${esFavorito}</button>
+                <button type="button" class="btn-favorito" data-nombre="${nombreHTML}">${esFavorito}</button>
               </div>
-              <h2>${p.nombre}</h2>
-              ${p.precio > 0 ? `<p>$${p.precio}.00</p>` : ""}
+              <h2>${nombreHTML}</h2>
+              ${p.precio > 0 ? `<p>$${Number(p.precio).toFixed(2)}</p><p class="stock-producto">Stock: ${stock}</p>` : ""}
               <div class="acciones">
-                <button type="button" class="btn-restar" data-nombre="${p.nombre}">➖</button>
-                <span class="cantidad-display" data-nombre="${p.nombre}">${cantidad}</span>
-                <button type="button" class="btn-sumar" data-nombre="${p.nombre}">➕</button>
+                <button type="button" class="btn-restar" data-nombre="${nombreHTML}">➖</button>
+                <span class="cantidad-display" data-nombre="${nombreHTML}">${cantidad}</span>
+                <button type="button" class="btn-sumar" data-nombre="${nombreHTML}" ${cantidad >= stock ? "disabled" : ""}>➕</button>
               </div>
             `;
           } else {
             // Producto con imagen única
             div.innerHTML = `
               <div class="media-container">
-                  <img src="${p.img}" alt="${p.nombre}" loading="lazy" class="media" data-nombre="${p.nombre}">
-                  <button type="button" class="btn-favorito" data-nombre="${p.nombre}">${esFavorito}</button>
+                  <img src="${imagenHTML}" alt="${nombreHTML}" loading="lazy" class="media" data-nombre="${nombreHTML}">
+                  <button type="button" class="btn-favorito" data-nombre="${nombreHTML}">${esFavorito}</button>
                 </div>
-              <h2>${p.nombre}</h2>
-              ${p.precio > 0 ? `<p>$${p.precio}.00</p>` : ""}
+              <h2>${nombreHTML}</h2>
+              ${p.precio > 0 ? `<p>$${Number(p.precio).toFixed(2)}</p><p class="stock-producto">Stock: ${stock}</p>` : ""}
               <div class="acciones">
-                <button type="button" class="btn-restar" data-nombre="${p.nombre}">➖</button>
-                <span class="cantidad-display" data-nombre="${p.nombre}">${cantidad}</span>
-                <button type="button" class="btn-sumar" data-nombre="${p.nombre}">➕</button>
+                <button type="button" class="btn-restar" data-nombre="${nombreHTML}">➖</button>
+                <span class="cantidad-display" data-nombre="${nombreHTML}">${cantidad}</span>
+                <button type="button" class="btn-sumar" data-nombre="${nombreHTML}" ${cantidad >= stock ? "disabled" : ""}>➕</button>
               </div>
             `;
           }
@@ -507,13 +562,19 @@ function initCarousel(root) {
 function cambiarCantidadPorNombre(nombre, delta) {
   let carrito = JSON.parse(localStorage.getItem('carrito')) || [];
   const idx = carrito.findIndex(p => p.nombre === nombre);
+  const producto = obtenerProductoPorNombre(nombre);
+
+  if (delta > 0) {
+    if (!producto) return;
+    const stock = Number(producto.stock) || 0;
+    const cantidadActual = idx !== -1 ? carrito[idx].cantidad : 0;
+    if (cantidadActual + delta > stock) return;
+  }
 
   if (idx !== -1) {
     carrito[idx].cantidad += delta;
     if (carrito[idx].cantidad <= 0) carrito.splice(idx, 1);
   } else if (delta > 0) {
-    const producto = Object.values(productos).flat().find(p => p.nombre === nombre);
-    if (!producto) return;
     carrito.push({ ...producto, cantidad: 1 });
   }
 
@@ -527,6 +588,11 @@ function cambiarCantidadPorNombre(nombre, delta) {
   displays.forEach(display => {
     const productoEnCarrito = carrito.find(p => p.nombre === nombre);
     display.textContent = productoEnCarrito ? productoEnCarrito.cantidad : 0;
+  });
+  const cantidadActual = carrito.find(p => p.nombre === nombre)?.cantidad || 0;
+  const stockActual = Number(producto?.stock) || 0;
+  document.querySelectorAll(`.btn-sumar[data-nombre="${CSS.escape(nombre)}"]`).forEach((button) => {
+    button.disabled = cantidadActual >= stockActual;
   });
 
   if (typeof cargarFavoritos === "function") cargarFavoritos();
@@ -553,13 +619,16 @@ function obtenerCategoriaActual() {
 /* ---------------------------
    Inicialización al cargar
    --------------------------- */
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
+  await cargarProductosDesdeSupabase();
   const categoria = obtenerCategoriaActual();
   if (categoria) {
     generarProductos(categoria);
     buscarProductos(categoria);
   }
   actualizarContadorCarrito();
+  if (typeof cargarFavoritos === "function") cargarFavoritos();
+  if (typeof cargarCarrito === "function") cargarCarrito();
 });
 
 /* ---------------------------

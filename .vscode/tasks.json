@@ -1,0 +1,15 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Generar SQL inicial de Supabase",
+			"type": "shell",
+			"command": "node",
+			"args": [
+				"tools/exportar-catalogo-sql.cjs"
+			],
+			"problemMatcher": [],
+			"group": "build"
+		}
+	]
+}

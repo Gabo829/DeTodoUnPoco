@@ -6,6 +6,17 @@
 /* Cargar y renderizar el carrito en la página */
 function cargarCarrito() {
   const carrito = JSON.parse(localStorage.getItem('carrito')) || [];
+  if (window.supabaseClient && typeof obtenerProductoPorNombre === "function") {
+    carrito.forEach((producto, index) => {
+      const productoActual = obtenerProductoPorNombre(producto.nombre);
+      if (productoActual) {
+        carrito[index] = { ...producto, ...productoActual, cantidad: producto.cantidad };
+      } else {
+        carrito[index].stock = 0;
+      }
+    });
+    localStorage.setItem('carrito', JSON.stringify(carrito));
+  }
   const contenedor = document.getElementById('lista-carrito');
   const totalDiv = document.getElementById('total');
   if (!contenedor || !totalDiv) return;
@@ -15,27 +26,31 @@ function cargarCarrito() {
   let totalItems = 0;
 
   carrito.forEach((producto, index) => {
-    subtotal += producto.precio * producto.cantidad;
+    const productoActual = (typeof obtenerProductoPorNombre === "function" && obtenerProductoPorNombre(producto.nombre)) || producto;
+    const precio = Number(productoActual.precio) || 0;
+    subtotal += precio * producto.cantidad;
     totalItems += producto.cantidad;
+    const stock = Number(productoActual.stock) || 0;
 
     const div = document.createElement('div');
     div.classList.add('producto');
     div.innerHTML = `
       <div class="media-container">
-        <img src="${producto.img}" alt="${producto.nombre}" loading="lazy" class="media">
+        <img src="${escaparHTML(productoActual.img || 'img/Icono/Icono.png')}" alt="${escaparHTML(productoActual.nombre)}" loading="lazy" class="media">
         <button class="btn-eliminar-icon" onclick="eliminarCarrito(${index})" aria-label="Eliminar producto del carrito">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
             <path d="M9 3h6a1 1 0 0 1 1 1v1h3a1 1 0 0 1 0 2H3a1 1 0 0 1 0-2h3V4a1 1 0 0 1 1-1zm-4 6h14l-1 12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 9z"></path>
           </svg>
         </button>
       </div>
-      <h2>${producto.nombre}</h2>
-      <p>$${producto.precio}.00 x ${producto.cantidad} = $${producto.precio * producto.cantidad}.00</p>
+      <h2>${escaparHTML(productoActual.nombre)}</h2>
+      <p>$${precio.toFixed(2)} x ${producto.cantidad} = $${(precio * producto.cantidad).toFixed(2)}</p>
+      <p class="stock-producto">Stock: ${stock}</p>
 
       <div class="acciones">
         <button onclick="cambiarCantidad(${index}, -1)">➖</button>
         <span>${producto.cantidad}</span>
-        <button onclick="cambiarCantidad(${index}, 1)">➕</button>
+        <button onclick="cambiarCantidad(${index}, 1)" ${producto.cantidad >= stock ? "disabled" : ""}>➕</button>
       </div>
     `;
     contenedor.appendChild(div);
@@ -58,6 +73,16 @@ function cargarCarrito() {
     btnComprar.onclick = () => {
       if (carrito.length === 0) {
         alert("El carrito está vacío");
+        return;
+      }
+      const sinStock = carrito.find((producto) => {
+        const productoActual = typeof obtenerProductoPorNombre === "function"
+          ? obtenerProductoPorNombre(producto.nombre)
+          : null;
+        return !productoActual || producto.cantidad > (Number(productoActual.stock) || 0);
+      });
+      if (sinStock) {
+        alert(`No hay stock suficiente para ${sinStock.nombre}. Ajusta la cantidad antes de continuar.`);
         return;
       }
       // exponer carrito y total para el modal
@@ -238,6 +263,17 @@ function sendProofWhatsApp() {
 function cambiarCantidad(index, delta) {
   let carrito = JSON.parse(localStorage.getItem('carrito')) || [];
   if (!carrito[index]) return;
+  const productoActual = typeof obtenerProductoPorNombre === "function"
+    ? obtenerProductoPorNombre(carrito[index].nombre)
+    : null;
+  if (productoActual) carrito[index] = { ...carrito[index], ...productoActual, cantidad: carrito[index].cantidad };
+  const stock = productoActual
+    ? Number(productoActual.stock) || 0
+    : window.supabaseClient
+      ? 0
+      : Number(carrito[index].stock) || 0;
+  if (delta > 0 && !productoActual && window.supabaseClient) return;
+  if (delta > 0 && carrito[index].cantidad + delta > stock) return;
   carrito[index].cantidad += delta;
   if (carrito[index].cantidad <= 0) carrito.splice(index, 1);
   localStorage.setItem('carrito', JSON.stringify(carrito));

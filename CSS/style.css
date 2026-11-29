@@ -201,6 +201,11 @@ footer {
   display: inline-block;
 }
 
+.acciones button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
 /* =====================================================
   Tarjeta de producto
   - Estilos de la tarjeta individual de producto
@@ -437,6 +442,11 @@ footer {
   font-size: clamp(0.75rem, 2vw, 0.95rem);
   margin: 5px 0;
   color: #ffffff;
+}
+
+.producto .stock-producto {
+  color: #b8b8b8;
+  font-size: 0.85rem;
 }
 
 /* Botón de WhatsApp */
@@ -676,6 +686,11 @@ footer {
 #lista-carrito .acciones button:hover {
   background: #25d366;
   color: #ffffff;
+}
+
+#lista-carrito .acciones button:disabled:hover {
+  background: #f3f4f6;
+  color: #222;
 }
 
 /* Cada producto en el carrito */

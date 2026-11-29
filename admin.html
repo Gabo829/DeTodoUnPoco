@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#101510">
+    <title>Administración | DeTodoUnPoco</title>
+    <link rel="stylesheet" href="CSS/admin.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+    <script src="JS/supabase-config.js" defer></script>
+    <script src="JS/supabase-client.js" defer></script>
+    <script src="JS/admin.js" defer></script>
+  </head>
+  <body>
+    <header class="admin-header">
+      <a class="admin-brand" href="index.html">DeTodoUnPoco</a>
+      <span class="admin-caption">Administración</span>
+      <button id="logout-button" class="button button-quiet" type="button" hidden>Cerrar sesión</button>
+    </header>
+
+    <main class="admin-main">
+      <section id="login-view" class="login-view" aria-labelledby="login-title">
+        <p class="eyebrow">Acceso privado</p>
+        <h1 id="login-title">Iniciar sesión</h1>
+        <form id="login-form" class="admin-form">
+          <label for="login-email">Correo electrónico</label>
+          <input id="login-email" name="email" type="email" autocomplete="username" required>
+          <label for="login-password">Contraseña</label>
+          <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+          <button class="button button-primary" type="submit">Entrar</button>
+          <p id="login-message" class="form-message" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <section id="dashboard-view" class="dashboard-view" hidden>
+        <div class="dashboard-heading">
+          <div>
+            <p class="eyebrow">Inventario</p>
+            <h1>Productos</h1>
+          </div>
+          <button id="new-product-button" class="button button-primary" type="button">Nuevo producto</button>
+        </div>
+
+        <div class="admin-grid">
+          <section class="editor-panel" aria-labelledby="editor-title">
+            <h2 id="editor-title">Agregar producto</h2>
+            <form id="product-form" class="admin-form">
+              <input id="product-id" name="id" type="hidden">
+
+              <label for="product-name">Nombre</label>
+              <input id="product-name" name="nombre" type="text" maxlength="160" required>
+
+              <label for="product-category">Categoría</label>
+              <select id="product-category" name="categoria" required>
+                <option value="perfumes">Perfumes</option>
+                <option value="tecnologia">Tecnología</option>
+                <option value="relojes">Relojes</option>
+                <option value="Gorras">Gorras</option>
+                <option value="edredones">Edredones</option>
+                <option value="sabanas">Sábanas</option>
+                <option value="carteras">Carteras</option>
+                <option value="rifas">Rifas</option>
+              </select>
+
+              <div class="field-row">
+                <div>
+                  <label for="product-price">Precio</label>
+                  <input id="product-price" name="precio" type="number" min="0" step="0.01" required>
+                </div>
+                <div>
+                  <label for="product-stock">Stock</label>
+                  <input id="product-stock" name="stock" type="number" min="0" step="1" value="0" required>
+                </div>
+              </div>
+
+              <label for="product-image">Ruta o URL de imagen</label>
+              <input id="product-image" name="img" type="text" maxlength="1000" placeholder="img/categoria/foto.jpg">
+              <label for="product-image-file">O subir una foto</label>
+              <input id="product-image-file" name="imageFile" type="file" accept="image/*">
+              <img id="image-preview" class="image-preview" alt="Vista previa de la imagen" hidden>
+
+              <label for="product-description">Descripción (opcional)</label>
+              <textarea id="product-description" name="descripcion" rows="3" maxlength="1000"></textarea>
+
+              <label class="checkbox-label" for="product-active">
+                <input id="product-active" name="activo" type="checkbox" checked>
+                Producto visible en la tienda
+              </label>
+
+              <div class="form-actions">
+                <button id="save-product-button" class="button button-primary" type="submit">Guardar producto</button>
+                <button id="cancel-edit-button" class="button button-quiet" type="button" hidden>Cancelar edición</button>
+              </div>
+              <p id="product-message" class="form-message" role="status" aria-live="polite"></p>
+            </form>
+          </section>
+
+          <section class="products-panel" aria-labelledby="products-title">
+            <div class="products-heading">
+              <h2 id="products-title">Catálogo actual</h2>
+              <input id="product-search" type="search" placeholder="Buscar producto" aria-label="Buscar producto">
+            </div>
+            <p id="catalog-message" class="form-message" role="status" aria-live="polite"></p>
+            <div id="product-list" class="product-list" aria-live="polite"></div>
+          </section>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
